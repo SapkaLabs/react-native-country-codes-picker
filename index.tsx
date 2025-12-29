@@ -26,6 +26,10 @@ export type { CountryItem, ItemTemplateProps, Style, ListHeaderComponentProps } 
 
 const height = Dimensions.get('window').height;
 
+const getCountryName = (country: CountryItem, lang: string): string => {
+    return country?.name?.[lang] ?? country?.name?.en ?? '';
+};
+
 /**
  * Country picker component
  * @param {?boolean} show Hide or show component by using this props
@@ -141,14 +145,15 @@ export const CountryPicker = ({
     }, [popularCountries]);
 
     const codes = React.useMemo(() => {
-        let newCodes = filteredCodes;
+        let newCodes = [...filteredCodes];
 
         if (showOnly?.length) {
-            newCodes = filteredCodes?.filter(country => {
-                return (showOnly?.find(short => country?.code === short?.toUpperCase()));
+            newCodes = newCodes.filter(country => {
+                return !!showOnly.find(short => country.code === short.toUpperCase());
             });
         }
-        newCodes.sort((a, b) => (a?.name[lang || 'en'].localeCompare(b?.name[lang || 'en'])));
+
+        newCodes.sort((a, b) => getCountryName(a, lang).localeCompare(getCountryName(b, lang)));
 
         return newCodes;
     }, [showOnly, excludedCountries, lang]);
@@ -157,14 +162,15 @@ export const CountryPicker = ({
         const lowerSearchValue = searchValue.toLowerCase();
 
         return codes.filter((country) => {
-            if (country?.dial_code.includes(searchValue) ||
-                country?.name[lang || 'en'].toLowerCase().includes(lowerSearchValue) ||
-                removeDiacritics(country?.name[lang || 'en'].toLowerCase()).includes(lowerSearchValue)
-            ) {
-                return country;
-            }
+            const nameLower = getCountryName(country, lang).toLowerCase();
+
+            return (
+                country.dial_code.includes(searchValue) ||
+                nameLower.includes(lowerSearchValue) ||
+                removeDiacritics(nameLower).includes(lowerSearchValue)
+            );
         });
-    }, [searchValue]);
+    }, [codes, searchValue, lang]);
 
     const modalPosition = animationDriver.interpolate({
         inputRange: [0, 1],
@@ -195,8 +201,7 @@ export const CountryPicker = ({
     };
 
     const renderItem = ({ item, index }: { item: CountryItem, index: number }) => {
-        let itemName = item?.name[lang];
-        let checkName = itemName?.length ? itemName : item?.name['en'];
+        const checkName = getCountryName(item, lang);
 
         return (
             <ItemTemplate
@@ -362,39 +367,39 @@ export const CountryList = ({
     let filteredCodes = countriesRemover(excludedCountries);
 
     const preparedPopularCountries = React.useMemo(() => {
-        return filteredCodes?.filter(country => {
-            return (popularCountries?.find(short => country?.code === short?.toUpperCase()));
+        return filteredCodes.filter(country => {
+            return !!popularCountries?.find(short => country.code === short.toUpperCase());
         });
     }, [popularCountries]);
 
     const codes = React.useMemo(() => {
-        let newCodes = filteredCodes;
+        let newCodes = [...filteredCodes];
 
         if (showOnly?.length) {
-            newCodes = filteredCodes?.filter(country => {
-                return (showOnly?.find(short => country?.code === short?.toUpperCase()));
+            newCodes = newCodes.filter(country => {
+                return !!showOnly.find(short => country.code === short.toUpperCase());
             });
         }
 
-        return newCodes
+        return newCodes;
     }, [showOnly, excludedCountries]);
 
     const resultCountries = React.useMemo(() => {
-        const lowerSearchValue = searchValue.toLowerCase();
+        const lowerSearchValue = searchValue.toLowerCase().trim();
 
         return codes.filter((country) => {
-            if (country?.dial_code.includes(searchValue) ||
-                country?.name[lang || 'en'].toLowerCase().includes(lowerSearchValue.trim()) ||
-                removeDiacritics(country?.name[lang || 'en'].toLowerCase()).includes(lowerSearchValue.trim())
-            ) {
-                return country;
-            }
+            const nameLower = getCountryName(country, lang).toLowerCase();
+
+            return (
+                country.dial_code.includes(searchValue) ||
+                nameLower.includes(lowerSearchValue) ||
+                removeDiacritics(nameLower).includes(lowerSearchValue)
+            );
         });
-    }, [searchValue]);
+    }, [codes, searchValue, lang]);
 
     const renderItem = ({ item, index }: { item: CountryItem, index: number }) => {
-        let itemName = item?.name[lang];
-        let checkName = itemName.length ? itemName : item?.name['en'];
+        const checkName = getCountryName(item, lang);
 
         return (
             <ItemTemplate
